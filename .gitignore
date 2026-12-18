@@ -1,0 +1,30 @@
+# 环境与密钥
+.env
+.env.*
+*.key
+*.pem
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+
+# 真实家庭数据不进 git（样例除外）
+data/families/
+data/cache/
+data/raw/
+assets/icons/
+assets/audio/
+outputs/board/
+work/
+logs/*.log
+
+# 样例数据保留在 data/examples/
+!data/examples/
+
+.DS_Store
