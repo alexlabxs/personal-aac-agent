@@ -32,7 +32,7 @@
 
 ## 预期交付物
 
-- `docs/`：文章分析、Agent 设计、MVP 计划
+- `docs/`：文章分析、Agent 设计、项目规划、MVP 计划
 - `src/prompts/`：三段核心提示词 + 一份沟通板规格
 - 一个可打开的沟通板 demo（`outputs/board/`）
 - 一组样例配置与通过家长审核的图卡样例
@@ -40,7 +40,7 @@
 
 ## 当前状态
 
-- 2026-12-18：建立目录骨架并初始化本地 git 仓库；写好文章分析、Agent 设计、MVP 计划和提示词 v0，尚未写代码。
+- 2026-12-18：建立目录骨架并初始化本地 git 仓库；写好文章分析、Agent 设计、项目规划、MVP 计划和提示词 v0，尚未写代码。
 
 ## 目录说明
 
@@ -62,3 +62,5 @@
 
 - 原文出处：https://extelligence.substack.com/p/i-accidentally-started-a-small-business
 - 文章分析：`docs/00-article-analysis.md`
+- 项目规划：`docs/project-plan.md`
+- MVP 计划：`docs/mvp-plan.md`
