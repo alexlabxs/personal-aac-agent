@@ -5,6 +5,7 @@
 *.pem
 .venv/
 venv/
+.enconvo/
 
 # Python
 __pycache__/
