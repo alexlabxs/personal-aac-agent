@@ -1,0 +1,14 @@
+{
+  "name": "personal-aac-board",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "review": "node src/build.mjs --review",
+    "help": "node src/build.mjs --help"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}
