@@ -35,18 +35,19 @@ const USAGE = `用法:
   --assets <目录>  素材目录，含 icons/ 与 audio/（默认 ${DEFAULT_ASSETS}）
   --out <html>     输出文件（默认 ${DEFAULT_OUT}）
   --review         只生成审核表 review.html（写到 --out 同目录，不需要音频）
+  --briefs <yaml>  图卡画面 brief（仅 --review 用），在审核卡片上显示每词的 review_question
   --help           显示本帮助
 `;
 
 function parseArgs(argv) {
-  const args = { vocab: null, assets: null, out: null, review: false, help: false };
+  const args = { vocab: null, assets: null, out: null, briefs: null, review: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       args.help = true;
     } else if (arg === '--review') {
       args.review = true;
-    } else if (arg === '--vocab' || arg === '--assets' || arg === '--out') {
+    } else if (arg === '--vocab' || arg === '--assets' || arg === '--out' || arg === '--briefs') {
       const value = argv[i + 1];
       if (!value || value.startsWith('--')) throw new Error(`参数 ${arg} 缺少值`);
       args[arg.slice(2)] = value;
@@ -95,6 +96,57 @@ function loadVocab(vocabPath) {
       audio_text: item.audio_text == null ? '' : String(item.audio_text),
     };
   });
+}
+
+function loadBriefs(briefsPath) {
+  let source;
+  try {
+    source = fs.readFileSync(briefsPath, 'utf8');
+  } catch {
+    throw new Error(`读不到图卡 brief：${briefsPath}`);
+  }
+  let parsed;
+  try {
+    parsed = parseYaml(source);
+  } catch (err) {
+    throw new Error(`图卡 brief YAML 解析失败：${err.message}`);
+  }
+  if (!Array.isArray(parsed)) throw new Error('图卡 brief 顶层必须是 YAML 数组');
+  if (parsed.length === 0) throw new Error('图卡 brief 为空');
+
+  const briefs = new Map();
+  parsed.forEach((item, index) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new Error(`图卡 brief 第 ${index + 1} 条不是对象`);
+    }
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    if (!id) throw new Error(`图卡 brief 第 ${index + 1} 条缺少 id`);
+    if (briefs.has(id)) throw new Error(`图卡 brief id 重复：${id}`);
+    briefs.set(id, item);
+  });
+  return briefs;
+}
+
+function matchBriefs(words, briefs) {
+  const missingIds = words.filter((word) => !briefs.has(word.id)).map((word) => word.id);
+  if (missingIds.length > 0) {
+    throw new Error(`图卡 brief 缺少这些词的 id：${missingIds.join('、')}`);
+  }
+  const missingQuestions = [];
+  const questions = new Map();
+  for (const word of words) {
+    const brief = briefs.get(word.id);
+    const question = typeof brief.review_question === 'string' ? brief.review_question.trim() : '';
+    if (!question) {
+      missingQuestions.push(word.id);
+    } else {
+      questions.set(word.id, question);
+    }
+  }
+  if (missingQuestions.length > 0) {
+    throw new Error(`图卡 brief 缺少 review_question 的 id：${missingQuestions.join('、')}`);
+  }
+  return questions;
 }
 
 function scanAssets(dir, exts) {
@@ -240,14 +292,18 @@ function renderBoard({ template, words, images, audios }) {
   return html;
 }
 
-function renderReviewHtml(words, images) {
+function renderReviewHtml(words, images, questions) {
   const items = words
     .map((word, index) => {
       const imageBase64 = images.get(word.id).toString('base64');
       const safeWord = escapeHtml(word.word);
-      return `<div class="item"><img src="data:image/jpeg;base64,${imageBase64}" alt="${safeWord}"><div class="meta"><span class="num">${index + 1}</span><span class="word">${safeWord}</span></div></div>`;
+      const questionHtml = questions ? `<p class="question">${escapeHtml(questions.get(word.id))}</p>` : '';
+      return `<div class="item"><img src="data:image/jpeg;base64,${imageBase64}" alt="${safeWord}"><div class="meta"><span class="num">${index + 1}</span><span class="word">${safeWord}</span></div>${questionHtml}</div>`;
     })
     .join('\n    ');
+  const questionCss = questions
+    ? '\n    .question { margin: 0; padding: 0 10px 10px; font-size: 13px; line-height: 1.5; color: #555; overflow-wrap: break-word; }'
+    : '';
 
   const html = `<!doctype html>
 <html lang="zh-CN">
@@ -264,7 +320,7 @@ function renderReviewHtml(words, images) {
     .item img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
     .meta { display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; }
     .num { font-weight: 700; color: #555; font-variant-numeric: tabular-nums; }
-    .word { font-size: 18px; font-weight: 700; }
+    .word { font-size: 18px; font-weight: 700; }${questionCss}
     @media print { body { padding: 0; background: #fff; } .item { box-shadow: none; border: 1px solid #ccc; } }
   </style>
 </head>
@@ -307,14 +363,14 @@ function printBoardReport({ words, images, audios, htmlBytes, outPath }) {
   console.log(lines.join('\n'));
 }
 
-function printReviewReport({ words, htmlBytes, outPath }) {
-  const lines = [
-    '审核表已生成',
-    `词数：${words.length}`,
+function printReviewReport({ words, htmlBytes, outPath, briefCount }) {
+  const lines = ['审核表已生成', `词数：${words.length}`];
+  if (briefCount != null) lines.push(`图卡 brief：已载入 ${briefCount} 条`);
+  lines.push(
     '缺图：0',
     `总大小：${htmlBytes} B（${(htmlBytes / BYTES_PER_KB).toFixed(2)} KB / ${(htmlBytes / BYTES_PER_MB).toFixed(2)} MB）`,
     `输出文件：${outPath}`,
-  ];
+  );
   console.log(lines.join('\n'));
 }
 
@@ -324,6 +380,14 @@ function run(args) {
   const outPath = args.out ? path.resolve(process.cwd(), args.out) : path.join(PROJECT_ROOT, DEFAULT_OUT);
 
   const words = loadVocab(vocabPath);
+  let questions = null;
+  let briefCount = null;
+  if (args.review && args.briefs) {
+    const briefsPath = path.resolve(process.cwd(), args.briefs);
+    const briefs = loadBriefs(briefsPath);
+    questions = matchBriefs(words, briefs);
+    briefCount = briefs.size;
+  }
   const icons = locateAssets(words, assetsDir, 'icon');
   const audios = args.review ? { found: new Map(), missing: [] } : locateAssets(words, assetsDir, 'audio');
 
@@ -346,9 +410,9 @@ function run(args) {
 
     if (args.review) {
       const reviewPath = outPath.endsWith('review.html') ? outPath : path.join(path.dirname(outPath), 'review.html');
-      const html = renderReviewHtml(words, images);
+      const html = renderReviewHtml(words, images, questions);
       writeOutput(reviewPath, html);
-      printReviewReport({ words, htmlBytes: Buffer.byteLength(html, 'utf8'), outPath: reviewPath });
+      printReviewReport({ words, htmlBytes: Buffer.byteLength(html, 'utf8'), outPath: reviewPath, briefCount });
       return 0;
     }
 
