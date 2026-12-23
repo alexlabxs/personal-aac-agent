@@ -32,7 +32,7 @@ data/families/family-a/
 | 1 · 01 画像（M1-1） | 家长访谈答案（或 M0 对话记录）；字段照 `templates/family-a/family_profile.yaml` | `data/families/family-a/family_profile.yaml` |
 | 2 · 02 词表（M1-2） | `family_profile.yaml`；字段照 `data/examples/vocab.example.yaml` | `data/families/family-a/vocab.yaml`（12–24 词） |
 | 3 · 03 图卡 brief（M1-3） | `vocab.yaml` 逐条 + `family_profile.yaml` 的 `preferred_style`、`preferred_colors` | `data/families/family-a/icon_briefs.yaml` |
-| 4 · 生图挑图（M1-4） | `icon_briefs.yaml` 的 `positive`、`negative` | `work/candidates/<id>-N.png` 候选 → `data/families/family-a/icons/<id>.png` ×12 |
+| 4 · 生图挑图（M1-4） | `icon_briefs.yaml` 的 `positive`、`negative` | `work/candidates/<id>-N.jpg` 候选 → `data/families/family-a/icons/<id>.png` ×12 |
 | 5 · TTS（M1-5） | `vocab.yaml` 的 `audio_text` | `data/families/family-a/audio/<id>.mp3` ×12 |
 | 6 · 审核表与审核记录（M1-6） | `vocab.yaml` + `icons/` + `icon_briefs.yaml`；家长回复 | `data/families/family-a/review.html`；`data/families/family-a/review.yaml` |
 | 7 · 装配与自检（M1-7） | `vocab.yaml` + `icons/` + `audio/`（build 自己读 `src/board-template.html`） | `data/families/family-a/board.html` |
@@ -174,22 +174,7 @@ node --input-type=module -e "import {readFileSync} from 'node:fs'; import {parse
 
 > 一张正方形图卡，画面中央只有一个主体：一个切开成两半的橙子，果肉橙黄饱满、纹理清楚，旁边紧挨着一瓣剥好的橙子，一起放在一只素白的浅盘里，盘子里没有别的东西。圆润的二维动画风格，暖色柔和，橙色和天蓝色为主。背景干净简洁，暖奶油色底，盘子下面露出一小块天蓝色桌布。方形构图，单一主体，背景干净；不要文字，不要字母，不要标志；不要出现：文字、字母、数字、标志、水印、商标、写实照片、三维渲染、橙汁飞溅、其他水果、多个盘子、多个主体、杂乱背景、暗色冷色、抽象的水果图标
 
-**生图调用（彩排已验证）**：
-
-| 参数 | 值 |
-| --- | --- |
-| 路由 | `image_create/features/open_ai/create` |
-| `credentials` | `enconvo_ai` |
-| `model` | `openai/gpt-image-2.6-flare` |
-| `prompt` | 上面拼好的那一段 |
-| `size` | `1024x1024` |
-| `output_format` | `png` |
-| `n` | `2`（每词 2 张候选） |
-| `output_dir` | `work/candidates` |
-
-在 Enconvo 里让 Agent 按这张表调就行（可以直接说：「用 image_create 的 open_ai 路由，按这组参数给 orange 出 2 张候选」）。拿到图后整理成 `work/candidates/<id>-1.png`、`work/candidates/<id>-2.png`（路由给的文件名不同就改名成这个规范）。每个词都过一遍（默认 12 个）。
-
-**备选路由（openai 路由报错时）**：若 `image_create/features/open_ai/create` 返回 `400 Unknown parameter: 'max_completion_tokens'`（彩排时 love、more 两个词碰到过），改走：
+**生图调用（彩排已验证；自 2026-12-23 起唯一路线）**：
 
 | 参数 | 值 |
 | --- | --- |
@@ -197,20 +182,22 @@ node --input-type=module -e "import {readFileSync} from 'node:fs'; import {parse
 | `credentials` | `enconvo_ai` |
 | `model` | `google/gemini-3.1-flash-lite-image` |
 | `aspectRatio` | `1:1` |
-| `prompt` | 同上 |
+| `prompt` | 上面拼好的那一段 |
 | `output_dir` | `work/candidates` |
 
-提醒：gemini 路由没有 `n` 参数，出的图通常存成 `.jpg`（如 `love-gem-1.jpg`）；**画风可能和 openai 那批不一致**（彩排里这两张更细腻、带手绘渐变），尽量只用它兜底，并在 `review.yaml` 的 note 或 `validation-log.md` 里记一句哪张换过路由。
+在 Enconvo 里让 Agent 按这张表调就行（可以直接说：「用 image_create 的 gemini 路由，按这组参数给 orange 出一张候选」）。gemini 路由没有 `n` 参数，一次只出一张，所以每个词调两次、每次一张。输出文件名常是 `.jpg`（如 `orange-gem-1.jpg`、`orange-gem-2.jpg`），拿到后整理成 `work/candidates/<id>-1.jpg`、`work/candidates/<id>-2.jpg`（路由给的文件名不同就改名成这个规范）。每个词都过一遍（默认 12 个）。
+
+> 历史说明：彩排里的 10 张图标是早先 OpenAI 路由（`openai/gpt-image-2.6-flare`）出的，love 和 more 两张是 gemini 路由出的；自 2026-12-23 起生图一律走 gemini，OpenAI 路由不再使用。
 
 **挑图**（每词 2 张选 1）：单一主体、画面干净；像孩子生活里的那件东西，不像通用图标；没有文字、字母、标志、水印；方形不变形。攒到班车 4 · 20' 挑一半、班车 5 · 20' 挑完。两张都不满意可对同词补出一次，仍不行就挑较好的并在 note 里写原因。
 
 **存成图标（≤800px）**：
 
 ```bash
-sips -Z 800 work/candidates/orange-1.png --out data/families/family-a/icons/orange.png
+sips -s format png -Z 800 work/candidates/orange-1.jpg --out data/families/family-a/icons/orange.png
 ```
 
-- gemini 的 jpg 想统一成 png：`sips -s format png -Z 800 work/candidates/love-gem-1.jpg --out data/families/family-a/icons/love.png`；不转、直接存 `icons/<id>.jpg` 也行，build 都收 `jpg/jpeg/png/heic/heif/webp`。
+- 不想转 png 就直接存 jpg 也行：`sips -Z 800 work/candidates/orange-1.jpg --out data/families/family-a/icons/orange.jpg`，build 都收 `jpg/jpeg/png/heic/heif/webp`。
 - `build.mjs` 自己会把图压成不超过 800px 的 JPEG（质量 70）再内联，这一步只是让源图不超过 800px、目录干净。
 - 核对：`sips -g pixelWidth -g pixelHeight data/families/family-a/icons/orange.png` → 800×800；每个 id 一张（默认 12 张），文件名 = id。
 

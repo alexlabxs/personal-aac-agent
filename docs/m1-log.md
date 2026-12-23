@@ -45,6 +45,7 @@ build 自检逐词字节（图 + 音 = 合计）：grandpa 59,177 + 16,343 = 75,
 | D14 | 横屏 844×390 也确认一屏不滚（scrollHeight 390 = innerHeight 390），但按任务书只把竖屏一屏列为硬性要求 | Executor 5（执行中） |
 | D15 | 旧板用 `git mv` 改名（保留 git 历史），新 12 词板写到 `outputs/demo/board.html` | Executor 5（执行中） |
 | D16 | 日志先写后提交，再把初提 hash 回填进本文件并 `git commit --amend --no-edit`（按 brief 的二选一）。回填改变了文件内容，所以 amend 后的最终 HEAD hash 必然与回填进日志的初提 hash 不同（两者只差本文件这一行，以 `git log -1` 为准） | Executor 5（执行中） |
+| D17 | 2026-12-23 用户定：生图只用 `google/gemini-3.1-flash-lite-image`（路由 `image_create/features/gemini/create`，`credentials` `enconvo_ai`，`aspectRatio` `1:1`）；OpenAI 的 `openai/gpt-image-2.6-flare` 路由不再使用 | 用户（Alex） |
 
 ## 验证结果
 
@@ -83,7 +84,7 @@ build 自检逐词字节（图 + 音 = 合计）：grandpa 59,177 + 16,343 = 75,
 - **家长一句回复（M1-8）**：「这是他会用的」之类的一句尚未发生；审核通过率与各任务实际用时（validation-log.md）也未记。
 - **iPhone 真机未验证**：390×844 无头 Chrome 只覆盖布局与播放逻辑；Documents by Readdle 打开、飞行模式断网、静音键与音量、iOS `:active` 按下反馈都未在真机测过。
 - **班车抽听 TTS**（M1-5 的 3 条）未做：本机只核了时长（afinfo）与转写文本；音色和听感要人耳确认。
-- **图卡画风**：love、more 两张来自 gemini 生图路由（当时 openai 路由 400），画风比其他 10 张更细腻、带手绘渐变，love 画了清楚的卡通笑脸而非 brief 的「模糊脸部」；是否重出等家长审核意见或 openai 路由恢复后再定。
+- **图卡画风**：love、more 两张来自 gemini 生图路由（当时 openai 路由 400），画风比其他 10 张更细腻、带手绘渐变，love 画了清楚的卡通笑脸而非 brief 的「模糊脸部」；是否重出等家长审核意见再定。自 2026-12-23 起生图统一走 gemini，OpenAI 路由不再使用（D17）。
 
 ## 已知偏差 / 执行说明
 
