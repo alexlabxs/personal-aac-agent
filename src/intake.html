@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沟通板 · 家长配置页</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e2ded5;--accent:#e8703a;--ok:#2e7d32;--warn:#b26a00;--bad:#c62828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Heiti SC","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.5}
+header,main,footer{max-width:860px;margin:0 auto;padding:0 14px}
+header{padding-top:18px}
+h1{font-size:22px;margin:0 0 6px}
+.sub{margin:0 0 10px;color:var(--muted);font-size:14px}
+.progress{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+.badge{background:#fdf0e8;color:#a14a1c;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
+label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+input[type=text]{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;margin-top:4px}
+input[type=text]:focus{outline:2px solid #f2b591;border-color:var(--accent)}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+.assets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media (max-width:560px){.assets{grid-template-columns:1fr}}
+.asset{border:1px dashed var(--line);border-radius:12px;padding:10px;background:#fcfbf8}
+.asset-title{font-size:13px;color:var(--muted);margin-bottom:6px}
+.thumb{width:100%;max-width:180px;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#f1efe9;display:none}
+.thumb.has{display:block}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.btn{font:inherit;font-size:14px;border-radius:10px;padding:8px 12px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f7f4ee}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.small{font-size:13px;padding:7px 10px}
+.btn.rec{border-color:#d9534f;color:#c0392b}
+.btn.rec.on{background:#c0392b;color:#fff;border-color:#c0392b}
+.btn:disabled{opacity:.55;cursor:default}
+.file-label{position:relative;overflow:hidden;display:inline-block}
+.file-label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.status{font-size:12px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.dur{font-size:13px;color:var(--muted)}
+.dur.warn{color:var(--warn)}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 6px}
+.save-state{font-size:13px;color:var(--muted)}
+.save-state.bad{color:var(--bad)}
+#resultPanel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+#resultPanel h2{font-size:16px;margin:0 0 8px}
+#result{white-space:pre-wrap;font-size:13px;background:#f7f5f0;border-radius:10px;padding:10px;margin:0 0 10px;max-height:320px;overflow:auto}
+#resultPanel.bad #result{border:1px solid #f0b8b8;background:#fdf3f3}
+a.open-link{display:inline-block;text-decoration:none}
+footer{color:var(--muted);font-size:13px;padding:4px 14px 30px}
+footer ul{padding-left:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>沟通板 · 家长配置页</h1>
+  <p class="sub">填好 6 个词，给每张卡放一张照片，再录（或上传）一段话，最后点「生成沟通板」。文件只存在这台电脑里，不上传网络。</p>
+  <div class="progress" id="progress">正在读取…</div>
+</header>
+<main>
+  <div id="slots"></div>
+  <div class="toolbar">
+    <button class="btn primary" id="buildBtn" type="button">生成沟通板</button>
+    <span class="save-state" id="saveState"></span>
+  </div>
+  <div id="resultPanel" hidden>
+    <h2 id="resultTitle">生成结果</h2>
+    <pre id="result"></pre>
+    <a class="btn primary open-link" id="openBoard" target="_blank" rel="noopener" hidden>打开沟通板（预览）</a>
+  </div>
+</main>
+<footer>
+  <ul>
+    <li><b>卡上的字</b>：孩子认识的说法（如「橙子」「爷爷」）。<b>点这张卡时读的话</b>：点它要念出来的那句（如「我想吃橙子」），你录的也就是这句，≤3 秒最好。</li>
+    <li><b>录音</b>：想让谁的声音就用谁录——比如「爷爷」这张请爷爷念一句。点「开始录音」要浏览器允许使用麦克风；不行就点「上传录音文件」传手机录好的文件（m4a / mp3 / wav）。</li>
+    <li><b>照片</b>：手机拍的、相册里的都行，HEIC 也可以；生成时会自动压成 ≤800px 方图。</li>
+    <li>改字、传照片、录音都会自动保存；可以随时关掉页面，下次打开还在。</li>
+  </ul>
+</footer>
+<script>
+(function(){
+  var CAT_LABEL = { people: '家人', food: '食物', toys: '玩具' };
+  var ICON_OK = ['jpg','jpeg','png','heic','heif','webp'];
+  var AUDIO_OK = ['m4a','mp3','wav'];
+  var MIME_EXT = { 'image/jpeg':'jpg', 'image/png':'png', 'image/heic':'heic', 'image/heif':'heif', 'image/webp':'webp', 'audio/mp4':'m4a', 'audio/x-m4a':'m4a', 'audio/mpeg':'mp3', 'audio/mp3':'mp3', 'audio/wav':'wav', 'audio/x-wav':'wav' };
+  var state = { words: [], icons: {}, audios: {} };
+  var saveTimer = null;
+  var recording = null;
+  var els = {
+    slots: document.getElementById('slots'),
+    progress: document.getElementById('progress'),
+    buildBtn: document.getElementById('buildBtn'),
+    saveState: document.getElementById('saveState'),
+    resultPanel: document.getElementById('resultPanel'),
+    resultTitle: document.getElementById('resultTitle'),
+    result: document.getElementById('result'),
+    openBoard: document.getElementById('openBoard')
+  };
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
+  function extOf(name){ var dot = name.lastIndexOf('.'); return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''; }
+  function humanSize(n){ return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function cardById(id){ return els.slots.querySelector('.card[data-id="' + id + '"]'); }
+  function field(card, name){ return card.querySelector('[data-field="' + name + '"]'); }
+  function setStatus(el, text, cls){ el.textContent = text; el.className = 'status' + (cls ? ' ' + cls : ''); }
+
+  function cardHtml(word, index){
+    var cat = CAT_LABEL[word.category] || word.category || '词';
+    return '<article class="card" data-id="' + esc(word.id) + '">'
+      + '<h2><span class="badge">' + esc(cat) + '</span><span>' + (index + 1) + ' / ' + state.words.length + '</span></h2>'
+      + '<label>卡上的字 <input type="text" data-field="word" maxlength="12" placeholder="如：橙子" value="' + esc(word.word) + '"></label>'
+      + '<label>点这张卡时读的话 <input type="text" data-field="audio_text" maxlength="24" placeholder="如：我想吃橙子" value="' + esc(word.audio_text) + '"></label>'
+      + '<details><summary>选填：什么时候会用到 / 这张图是什么</summary>'
+      + '<label>什么时候会用到 <input type="text" data-field="when_used" value="' + esc(word.when_used) + '"></label>'
+      + '<label>这张图是什么 <input type="text" data-field="icon_brief" value="' + esc(word.icon_brief) + '"></label>'
+      + '</details>'
+      + '<div class="assets">'
+      + '<div class="asset"><div class="asset-title">照片</div><img class="thumb" data-thumb alt=""><div class="btns"><label class="btn small file-label">选择照片<input type="file" accept="image/*" data-icon></label></div><div class="status" data-icon-status>还没放照片</div></div>'
+      + '<div class="asset"><div class="asset-title">录音（点卡时读的话）</div><div class="btns"><button class="btn small rec" type="button" data-rec>开始录音</button><button class="btn small" type="button" data-play hidden>试听</button><span class="dur" data-dur></span></div><div class="btns"><label class="btn small file-label">上传录音文件<input type="file" accept=".m4a,.mp3,.wav,audio/*" data-audio></label></div><div class="status" data-audio-status>还没录音</div></div>'
+      + '</div>'
+      + '</article>';
+  }
+
+  function readCard(card){
+    var w = null;
+    for (var i = 0; i < state.words.length; i++) if (state.words[i].id === card.getAttribute('data-id')) w = state.words[i];
+    if (!w) return null;
+    w.word = field(card, 'word').value;
+    w.audio_text = field(card, 'audio_text').value;
+    w.when_used = field(card, 'when_used').value;
+    w.icon_brief = field(card, 'icon_brief').value;
+    return w;
+  }
+
+  function refreshProgress(){
+    var w = 0, i = 0, a = 0;
+    state.words.forEach(function(x){ if (String(x.word || '').trim()) w++; });
+    state.words.forEach(function(x){ if (state.icons[x.id]) i++; if (state.audios[x.id]) a++; });
+    els.progress.textContent = '词 ' + w + '/' + state.words.length + ' · 图 ' + i + '/' + state.words.length + ' · 音 ' + a + '/' + state.words.length;
+  }
+
+  function refreshCard(card){
+    var id = card.getAttribute('data-id');
+    var thumb = card.querySelector('[data-thumb]');
+    var iconStatus = card.querySelector('[data-icon-status]');
+    var audioStatus = card.querySelector('[data-audio-status]');
+    var play = card.querySelector('[data-play]');
+    var dur = card.querySelector('[data-dur]');
+    if (state.icons[id]) {
+      thumb.src = '/api/file?kind=icon&id=' + encodeURIComponent(id) + '&t=' + Date.now();
+      thumb.classList.add('has');
+      setStatus(iconStatus, '已保存：icons/' + state.icons[id], 'ok');
+    } else {
+      thumb.removeAttribute('src'); thumb.classList.remove('has');
+      setStatus(iconStatus, '还没放照片', '');
+    }
+    if (state.audios[id]) {
+      setStatus(audioStatus, '已保存：audio/' + state.audios[id], 'ok');
+      play.hidden = false;
+    } else {
+      setStatus(audioStatus, '还没录音', '');
+      play.hidden = true;
+      if (!recording || recording.id !== id) { dur.textContent = ''; dur.className = 'dur'; }
+    }
+  }
+
+  function render(){
+    els.slots.innerHTML = state.words.map(cardHtml).join('');
+    var cards = els.slots.querySelectorAll('.card');
+    for (var i = 0; i < cards.length; i++) refreshCard(cards[i]);
+    refreshProgress();
+  }
+
+  function saveVocab(){
+    var payload = { words: state.words.map(function(w){ return { id: w.id, word: String(w.word || '').trim(), category: w.category, when_used: String(w.when_used || '').trim(), icon_brief: String(w.icon_brief || '').trim(), audio_text: String(w.audio_text || '').trim() }; }) };
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    return fetch('/api/vocab', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.error || '保存失败');
+        var t = new Date();
+        els.saveState.textContent = '词表已自动保存 ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) + ':' + ('0' + t.getSeconds()).slice(-2);
+        els.saveState.className = 'save-state';
+        return true;
+      })
+      .catch(function(err){
+        els.saveState.textContent = '词表没保存：' + err.message;
+        els.saveState.className = 'save-state bad';
+        return false;
+      });
+  }
+  function scheduleSave(){ if (saveTimer) clearTimeout(saveTimer); saveTimer = setTimeout(saveVocab, 800); }
+
+  function uploadIcon(card, file){
+    var id = card.getAttribute('data-id');
+    var iconStatus = card.querySelector('[data-icon-status]');
+    var ext = extOf(file.name) || MIME_EXT[file.type] || '';
+    if (ICON_OK.indexOf(ext) === -1) { setStatus(iconStatus, '不支持这个图片格式（要 jpg / png / heic / heif / webp）', 'bad'); return; }
+    setStatus(iconStatus, '正在上传…', '');
+    fetch('/api/upload/icon?id=' + encodeURIComponent(id) + '&ext=' + ext, { method: 'POST', body: file })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.error || '上传失败');
+        state.icons[id] = res.file.split('/').pop();
+        refreshCard(card); refreshProgress();
+        setStatus(iconStatus, '已保存：' + res.file + '（' + humanSize(res.bytes) + '）', 'ok');
+      })
+      .catch(function(err){ setStatus(iconStatus, '没存上：' + err.message, 'bad'); });
+  }
+
+  function probeDuration(url){
+    return fetch(url).then(function(r){ return r.arrayBuffer(); }).then(function(ab){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC();
+      return new Promise(function(resolve){
+        ctx.decodeAudioData(ab, function(buf){ ctx.close(); resolve(buf.duration); }, function(){ ctx.close(); resolve(null); });
+      });
+    }).catch(function(){ return null; });
+  }
+
+  function showDuration(card, id){
+    var dur = card.querySelector('[data-dur]');
+    probeDuration('/api/file?kind=audio&id=' + encodeURIComponent(id) + '&t=' + Date.now()).then(function(d){
+      if (d == null) { dur.textContent = ''; return; }
+      if (d > 3.2) { dur.textContent = d.toFixed(1) + ' 秒（偏长，建议 ≤3 秒）'; dur.className = 'dur warn'; }
+      else { dur.textContent = d.toFixed(1) + ' 秒'; dur.className = 'dur'; }
+    });
+  }
+
+  function uploadAudio(id, blob, ext){
+    var card = cardById(id);
+    var audioStatus = card.querySelector('[data-audio-status]');
+    setStatus(audioStatus, '正在保存…', '');
+    return fetch('/api/upload/audio?id=' + encodeURIComponent(id) + '&ext=' + ext, { method: 'POST', body: blob })
+      .then(function(r){ return r.json(); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.error || '保存失败');
+        state.audios[id] = res.file.split('/').pop();
+        refreshCard(card); refreshProgress();
+        setStatus(audioStatus, '已保存：' + res.file + '（' + humanSize(res.bytes) + '）', 'ok');
+        showDuration(card, id);
+      })
+      .catch(function(err){ setStatus(audioStatus, '没存上：' + err.message, 'bad'); });
+  }
+
+  function encodeWav(buf){
+    var ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate;
+    var mixed = new Float32Array(len);
+    for (var c = 0; c < ch; c++) { var data = buf.getChannelData(c); for (var i = 0; i < len; i++) mixed[i] += data[i] / ch; }
+    var ab = new ArrayBuffer(44 + len * 2);
+    var view = new DataView(ab);
+    function ws(off, s){ for (var k = 0; k < s.length; k++) view.setUint8(off + k, s.charCodeAt(k)); }
+    ws(0, 'RIFF'); view.setUint32(4, 36 + len * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true); ws(36, 'data'); view.setUint32(40, len * 2, true);
+    var off = 44;
+    for (var j = 0; j < len; j++) { var s = Math.max(-1, Math.min(1, mixed[j])); view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true); off += 2; }
+    return new Blob([view], { type: 'audio/wav' });
+  }
+
+  function decodeBlobTo(blob, cb, errCb){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AC();
+    blob.arrayBuffer().then(function(ab){
+      ctx.decodeAudioData(ab, function(buf){ ctx.close(); cb(buf); }, function(){ ctx.close(); errCb(new Error('浏览器解不开这段音频')); });
+    }, function(e){ ctx.close(); errCb(e); });
+  }
+
+  function stopRecording(){
+    if (!recording) return;
+    clearInterval(recording.timer);
+    try { recording.recorder.stop(); } catch (e) {}
+  }
+
+  function finishRecording(rec){
+    var card = cardById(rec.id);
+    var btn = card.querySelector('[data-rec]');
+    btn.classList.remove('on'); btn.textContent = '开始录音';
+    rec.stream.getTracks().forEach(function(t){ t.stop(); });
+    var blob = new Blob(rec.chunks, { type: rec.recorder.mimeType || 'audio/webm' });
+    var statusEl = card.querySelector('[data-audio-status]');
+    setStatus(statusEl, '正在处理录音…', '');
+    decodeBlobTo(blob, function(buf){
+      var wav = encodeWav(buf);
+      if (buf.duration > 3.2) setStatus(statusEl, '录了 ' + buf.duration.toFixed(1) + ' 秒，偏长；建议重录到 3 秒以内', '');
+      uploadAudio(rec.id, wav, 'wav');
+    }, function(err){
+      setStatus(statusEl, '这段录音处理失败：' + err.message + '。请重录，或改用「上传录音文件」。', 'bad');
+    });
+  }
+
+  function toggleRecord(card){
+    var id = card.getAttribute('data-id');
+    if (recording && recording.id === id) { stopRecording(); return; }
+    if (recording) { return; }
+    var audioStatus = card.querySelector('[data-audio-status]');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      setStatus(audioStatus, '这个浏览器不能直接录音，请改用「上传录音文件」', 'bad');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      var mr = new MediaRecorder(stream);
+      recording = { id: id, recorder: mr, stream: stream, chunks: [], timer: null, startedAt: Date.now() };
+      mr.ondataavailable = function(ev){ if (ev.data && ev.data.size) recording && recording.chunks.push(ev.data); };
+      mr.onstop = function(){ var rec = recording; recording = null; finishRecording(rec); };
+      mr.start();
+      var btn = card.querySelector('[data-rec]');
+      var dur = card.querySelector('[data-dur]');
+      btn.classList.add('on'); btn.textContent = '停止录音';
+      recording.timer = setInterval(function(){
+        if (!recording) return;
+        var sec = (Date.now() - recording.startedAt) / 1000;
+        dur.className = 'dur'; dur.textContent = '录音中 ' + sec.toFixed(1) + ' 秒';
+        if (sec >= 12) stopRecording();
+      }, 100);
+    }).catch(function(err){
+      setStatus(audioStatus, '打不开麦克风：' + ((err && err.message) || err) + '。可以改用「上传录音文件」。', 'bad');
+    });
+  }
+
+  els.slots.addEventListener('input', function(e){
+    var card = e.target.closest ? e.target.closest('.card') : null;
+    if (!card || !e.target.matches('[data-field]')) return;
+    readCard(card); scheduleSave(); refreshProgress();
+  });
+
+  els.slots.addEventListener('change', function(e){
+    var card = e.target.closest ? e.target.closest('.card') : null;
+    if (!card) return;
+    if (e.target.matches('[data-icon]')) {
+      var f = e.target.files && e.target.files[0];
+      if (f) uploadIcon(card, f);
+      e.target.value = '';
+    } else if (e.target.matches('[data-audio]')) {
+      var af = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!af) return;
+      var id = card.getAttribute('data-id');
+      var ext = extOf(af.name) || MIME_EXT[af.type] || '';
+      if (AUDIO_OK.indexOf(ext) === -1) { setStatus(card.querySelector('[data-audio-status]'), '不支持这个音频格式（要 m4a / mp3 / wav）', 'bad'); return; }
+      uploadAudio(id, af, ext);
+    }
+  });
+
+  els.slots.addEventListener('click', function(e){
+    var recBtn = e.target.closest ? e.target.closest('[data-rec]') : null;
+    if (recBtn) { var c = recBtn.closest('.card'); if (c) toggleRecord(c); return; }
+    var playBtn = e.target.closest ? e.target.closest('[data-play]') : null;
+    if (playBtn) {
+      var pc = playBtn.closest('.card');
+      var pid = pc.getAttribute('data-id');
+      var audio = new Audio('/api/file?kind=audio&id=' + encodeURIComponent(pid) + '&t=' + Date.now());
+      audio.play().catch(function(err){ setStatus(pc.querySelector('[data-audio-status]'), '试听不了：' + err.message, 'bad'); });
+    }
+  });
+
+  els.buildBtn.addEventListener('click', function(){
+    els.buildBtn.disabled = true;
+    els.buildBtn.textContent = '生成中…';
+    saveVocab().then(function(){
+      return fetch('/api/build', { method: 'POST' }).then(function(r){ return r.json(); });
+    }).then(function(res){
+      els.buildBtn.disabled = false; els.buildBtn.textContent = '生成沟通板';
+      els.resultPanel.hidden = false;
+      els.resultPanel.className = res.ok ? '' : 'bad';
+      els.resultTitle.textContent = res.ok ? '生成成功' : '还没生成成功（看下面哪里缺）';
+      els.result.textContent = res.output || res.error || '';
+      if (res.ok) { els.openBoard.hidden = false; els.openBoard.href = '/board?t=' + Date.now(); }
+      else { els.openBoard.hidden = true; }
+      els.resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }).catch(function(err){
+      els.buildBtn.disabled = false; els.buildBtn.textContent = '生成沟通板';
+      els.resultPanel.hidden = false; els.resultPanel.className = 'bad';
+      els.resultTitle.textContent = '没连上本地服务';
+      els.result.textContent = err.message;
+    });
+  });
+
+  fetch('/api/state').then(function(r){ return r.json(); }).then(function(s){
+    state.words = s.words || [];
+    state.icons = s.icons || {};
+    state.audios = s.audios || {};
+    if (!state.words.length) { els.progress.textContent = '词表是空的：先建目录并复制模板（见 docs/runbook.md）'; return; }
+    render();
+  }).catch(function(err){
+    els.progress.textContent = '连不上本地服务：' + err.message;
+  });
+})();
+</script>
+</body>
+</html>

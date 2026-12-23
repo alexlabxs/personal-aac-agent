@@ -3,7 +3,7 @@
 - 项目名称：个性化沟通板 Agent（AAC）
 - 目录：`~/Documents/project/40-ai/agents-project/personal-aac-agent`
 - 创建日期：2026-12-18
-- 状态：M0 与 M1 示例彩排已完成，已备自跑手册与起步模板，等测试使用者自跑
+- 状态：M0 与 M1 示例彩排已完成；家长配置页（6 词版）已可用，等你用自家的 6 个词自跑
 - 灵感来源：[AI 让 4 岁自闭症孩子首次开口，一名工程师爸爸用两小时代码打开儿子声音](https://mp.weixin.qq.com/s/FxnQkQ1n6ms-zPw67714JA)（DeepTech深科技）
 
 ## 一句话
@@ -42,6 +42,7 @@
 
 - 2026-12-18：建立目录骨架并初始化本地 git 仓库；写好文章分析、Agent 设计、项目规划、MVP 计划和提示词 v0，尚未写代码。
 - 2026-12-23：M0 彩排与 M1 示例 12 词彩排完成（只用虚构样例与占位素材）；`outputs/demo/board.html` 为 12 词示例板（1.33 MB）；本地提交 c1072b9（未 push）；真实素材未开始。
+- 2026-12-23：新增家长配置页（6 词版）：`npm run parent` 打开本机网页，填 6 个词、传 6 张照片、上传或直接录 6 段原声（每词一段，谁念都行），点「生成沟通板」直接写入 `data/families/family-a/` 并出 `board.html`；本地提交（未 push）。
 
 ## 目录说明
 
@@ -58,6 +59,7 @@
 ## 运行或使用方法
 
 - 构建：`node src/build.mjs --vocab <vocab.yaml> --assets <素材目录> --out <输出.html>`
+- 家长配置页（6 词版）：`npm run parent` → 浏览器自动打开 `http://127.0.0.1:4321/`（只在本机，文件存 `data/families/family-a/`）；在终端按 `Ctrl+C` 停止。
 - 素材：真实家庭素材只放 `data/families/<代号>/`，整个目录不进 git；虚构样例在 `data/examples/`。
 - 手机上打开：把生成的单文件 HTML 发到手机，iPhone 用 Documents by Readdle 打开，安卓用系统浏览器打开。
 
