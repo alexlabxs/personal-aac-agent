@@ -3,7 +3,7 @@
 - 项目名称：个性化沟通板 Agent（AAC）
 - 目录：`~/Documents/project/40-ai/agents-project/personal-aac-agent`
 - 创建日期：2026-12-18
-- 状态：已初始化，未开工
+- 状态：M0 与 M1 示例彩排已完成，已备自跑手册与起步模板，等测试使用者自跑
 - 灵感来源：[AI 让 4 岁自闭症孩子首次开口，一名工程师爸爸用两小时代码打开儿子声音](https://mp.weixin.qq.com/s/FxnQkQ1n6ms-zPw67714JA)（DeepTech深科技）
 
 ## 一句话
@@ -41,6 +41,7 @@
 ## 当前状态
 
 - 2026-12-18：建立目录骨架并初始化本地 git 仓库；写好文章分析、Agent 设计、项目规划、MVP 计划和提示词 v0，尚未写代码。
+- 2026-12-23：M0 彩排与 M1 示例 12 词彩排完成（只用虚构样例与占位素材）；`outputs/demo/board.html` 为 12 词示例板（1.33 MB）；本地提交 c1072b9（未 push）；真实素材未开始。
 
 ## 目录说明
 
@@ -67,3 +68,6 @@
 - 项目规划：`docs/project-plan.md`
 - MVP 计划：`docs/mvp-plan.md`
 - 开发计划与任务清单：`docs/development-plan.md`
+- 自跑手册：`docs/runbook.md`
+- M1 操作手册：`docs/m1-pipeline-guide.md`
+- 家庭起步模板：`templates/family-a/`

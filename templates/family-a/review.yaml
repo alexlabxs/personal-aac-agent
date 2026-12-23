@@ -1,0 +1,54 @@
+# M1 审核记录模板（review.yaml）
+#
+# 用法：复制到 data/families/family-a/review.yaml，在 M1-6 把审核表（review.html）发给家长后逐词填写。
+# 字段（与 data/examples/review.example.yaml 相同）：
+#   id      词表里的 id，必须和 vocab.yaml 的 id 完全一致，顺序也一致（审核表按同一顺序编号 1..N）
+#   status  只填 pass（这张图孩子能一眼认出，通过）或 redo（要重画）
+#   note    一句话：pass 写通过的依据（家长原话），redo 写清哪里要重画
+# 规则：每词一条；全部 pass 才算审核通过；redo 的词回 M1-4 重画并复审，改成 pass 后再 build 出 board.html。
+# 格式示例：
+#   - id: grandpa
+#     status: pass
+#     note: 家长回「像爷爷，一眼认得出」
+#   - id: orange
+#     status: redo
+#     note: 家长回「颜色太深，不像家里的橙子」
+#
+# 下面是 12 行占位（id 为 word_01…word_12，status 先写 redo 防止被误当成已通过）：
+# 逐条把 id 换成你的词，再按家长回复改 status 与 note。
+- id: word_01
+  status: redo
+  note: 未审核（占位）
+- id: word_02
+  status: redo
+  note: 未审核（占位）
+- id: word_03
+  status: redo
+  note: 未审核（占位）
+- id: word_04
+  status: redo
+  note: 未审核（占位）
+- id: word_05
+  status: redo
+  note: 未审核（占位）
+- id: word_06
+  status: redo
+  note: 未审核（占位）
+- id: word_07
+  status: redo
+  note: 未审核（占位）
+- id: word_08
+  status: redo
+  note: 未审核（占位）
+- id: word_09
+  status: redo
+  note: 未审核（占位）
+- id: word_10
+  status: redo
+  note: 未审核（占位）
+- id: word_11
+  status: redo
+  note: 未审核（占位）
+- id: word_12
+  status: redo
+  note: 未审核（占位）

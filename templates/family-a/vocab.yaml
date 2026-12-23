@@ -1,0 +1,49 @@
+# 家庭起步词表模板（M0 六词：2 家人 + 2 食物 + 2 玩具）
+#
+# 用法：复制到 data/families/family-a/vocab.yaml 后，把这 6 条改成你家的 6 个词。
+# 字段：
+#   id          小写英文 id（只用字母、数字、_、-），必须与图标、音频文件名同名：
+#               icons/<id>.jpg（或 .jpeg/.png/.heic/.heif/.webp）、audio/<id>.m4a（或 .mp3/.wav）
+#   word        卡片上显示的字（用孩子认识的说法）
+#   category    people（家人）/ food（食物）/ toys（玩具）；M0 三种各 2 个
+#   when_used   什么时候会用到这张卡（一句话）
+#   icon_brief  这张卡画的是什么（M0 照照片写一句；M1 生图时用）
+#   audio_text  点这张卡时要读出来的话（M0 就是你录的那一句，≤3 秒）
+#
+# 下面 6 条是示例占位值，务必换成你家自己的词，并同步改好 icons/ 与 audio/ 里的文件名。
+- id: grandpa
+  word: 爷爷
+  category: people
+  when_used: 想叫爷爷或想爷爷的时候
+  icon_brief: 爷爷穿着常穿的蓝色外套，笑着站在家门口
+  audio_text: 爷爷
+- id: dad
+  word: 爸爸
+  category: people
+  when_used: 想找爸爸的时候
+  icon_brief: 爸爸在客厅陪他玩积木
+  audio_text: 爸爸
+- id: orange
+  word: 橙子
+  category: food
+  when_used: 想吃橙子的时候
+  icon_brief: 切开一半的橙子，旁边放着一瓣剥好的
+  audio_text: 我想吃橙子
+- id: pretzel
+  word: 椒盐卷饼
+  category: food
+  when_used: 想吃零食的时候
+  icon_brief: 一个烤得金黄的椒盐卷饼，放在他常用的盘子里
+  audio_text: 椒盐卷饼
+- id: truck
+  word: 小卡车
+  category: toys
+  when_used: 想玩玩具的时候
+  icon_brief: 他那辆黄色的小卡车，侧面有一道蓝色条纹
+  audio_text: 我要小卡车
+- id: blocks
+  word: 积木
+  category: toys
+  when_used: 想玩积木的时候
+  icon_brief: 堆成小塔的红色和黄色大块积木
+  audio_text: 积木
