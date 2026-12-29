@@ -89,6 +89,7 @@ footer ul{padding-left:18px;margin:6px 0}
   var state = { words: [], icons: {}, audios: {} };
   var saveTimer = null;
   var recording = null;
+  var previewAudio = null;
   var els = {
     slots: document.getElementById('slots'),
     progress: document.getElementById('progress'),
@@ -273,6 +274,14 @@ footer ul{padding-left:18px;margin:6px 0}
     try { recording.recorder.stop(); } catch (e) {}
   }
 
+  // 试听用的 Audio 必须留引用（Safari 会把只存在局部变量的音频对象回收掉，播到一半就没声）。
+  function stopPreview(){
+    if (!previewAudio) return;
+    try { previewAudio.pause(); } catch (e) {}
+    if (previewAudio._statusEl) setStatus(previewAudio._statusEl, previewAudio._savedText, 'ok');
+    previewAudio = null;
+  }
+
   function finishRecording(rec){
     var card = cardById(rec.id);
     var btn = card.querySelector('[data-rec]');
@@ -350,8 +359,25 @@ footer ul{padding-left:18px;margin:6px 0}
     if (playBtn) {
       var pc = playBtn.closest('.card');
       var pid = pc.getAttribute('data-id');
+      var pStatus = pc.querySelector('[data-audio-status]');
+      var savedText = '已保存：audio/' + (state.audios[pid] || (pid + '.wav'));
+      stopPreview();
       var audio = new Audio('/api/file?kind=audio&id=' + encodeURIComponent(pid) + '&t=' + Date.now());
-      audio.play().catch(function(err){ setStatus(pc.querySelector('[data-audio-status]'), '试听不了：' + err.message, 'bad'); });
+      audio._statusEl = pStatus;
+      audio._savedText = savedText;
+      previewAudio = audio;
+      audio.addEventListener('ended', function(){
+        if (previewAudio !== audio) return;
+        previewAudio = null;
+        setStatus(pStatus, savedText, 'ok');
+      });
+      audio.play().then(function(){
+        if (previewAudio === audio) setStatus(pStatus, '正在试听：' + savedText.slice(4), 'ok');
+      }).catch(function(err){
+        if (err && err.name === 'AbortError') return;
+        if (previewAudio === audio) previewAudio = null;
+        setStatus(pStatus, '试听不了：' + ((err && err.message) || err), 'bad');
+      });
     }
   });
 

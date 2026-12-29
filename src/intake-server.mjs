@@ -185,18 +185,65 @@ function handleBuild() {
   return { ok: result.status === 0, code: result.status, output, board };
 }
 
-function serveFile(res, filePath, ext) {
-  if (!fs.existsSync(filePath)) throw new HttpError(404, '文件不存在');
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  res.end(fs.readFileSync(filePath));
+// 解析单段 Range 请求头：返回 { start, end }、'unsatisfiable'（应回 416），或 null（忽略 Range，回完整内容）。
+function parseRange(header, size) {
+  if (!header) return null;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(header).trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  let start;
+  let end;
+  if (m[1] === '') {
+    const suffix = Number(m[2]);
+    if (suffix === 0) return 'unsatisfiable';
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+  }
+  if (size === 0 || start >= size || start > end) return 'unsatisfiable';
+  return { start, end };
+}
+
+// 发文件时必须带 Content-Length 和 Accept-Ranges 并支持 Range（206），
+// 否则 Safari 的媒体内核（AVFoundation）加载音频会失败：The operation is not supported.（-11850 / -12939）。
+function serveFile(req, res, filePath, ext) {
+  let stat;
+  try { stat = fs.statSync(filePath); } catch { throw new HttpError(404, '文件不存在'); }
+  if (!stat.isFile()) throw new HttpError(404, '文件不存在');
+  const size = stat.size;
+  const headers = {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Cache-Control': 'no-store',
+    'Accept-Ranges': 'bytes',
+  };
+  const range = parseRange(req.headers.range, size);
+  if (range === 'unsatisfiable') {
+    res.writeHead(416, { ...headers, 'Content-Range': 'bytes */' + size, 'Content-Length': '0' });
+    res.end();
+    return;
+  }
+  const start = range ? range.start : 0;
+  const end = range ? range.end : size - 1;
+  const length = size === 0 ? 0 : end - start + 1;
+  if (range) {
+    res.writeHead(206, { ...headers, 'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': String(length) });
+  } else {
+    res.writeHead(200, { ...headers, 'Content-Length': String(size) });
+  }
+  if (length === 0) { res.end(); return; }
+  const stream = fs.createReadStream(filePath, { start, end });
+  stream.on('error', () => res.destroy());
+  res.on('close', () => stream.destroy());
+  stream.pipe(res);
 }
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://' + HOST + ':' + PORT);
     const p = url.pathname;
-    if (req.method === 'GET' && p === '/') { serveFile(res, PAGE_PATH, 'html'); return; }
-    if (req.method === 'GET' && (p === '/board' || p === '/board.html')) { serveFile(res, BOARD_PATH, 'html'); return; }
+    if (req.method === 'GET' && p === '/') { serveFile(req, res, PAGE_PATH, 'html'); return; }
+    if (req.method === 'GET' && (p === '/board' || p === '/board.html')) { serveFile(req, res, BOARD_PATH, 'html'); return; }
     if (req.method === 'GET' && p === '/api/state') { json(res, 200, buildState()); return; }
     if (req.method === 'GET' && p === '/api/file') {
       const kind = url.searchParams.get('kind');
@@ -206,7 +253,7 @@ const server = http.createServer(async (req, res) => {
       const dir = kind === 'icon' ? ICONS_DIR : AUDIO_DIR;
       const hit = findAsset(dir, id, kind === 'icon' ? ICON_EXTS : AUDIO_EXTS);
       if (!hit) throw new HttpError(404, '还没有这个文件');
-      serveFile(res, path.join(dir, hit.name), hit.ext);
+      serveFile(req, res, path.join(dir, hit.name), hit.ext);
       return;
     }
     if (req.method === 'POST' && p === '/api/vocab') {
